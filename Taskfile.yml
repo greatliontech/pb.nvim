@@ -1,0 +1,22 @@
+version: "3"
+
+tasks:
+  default:
+    deps: [check]
+
+  test:
+    desc: Run headless Neovim unit and live pb lsp integration tests
+    cmds:
+      - nvim --headless -u NONE -l test/run_tests.lua
+
+  helptags:
+    desc: Verify vimdoc help tags generate cleanly
+    cmds:
+      - nvim --headless -u NONE -c "helptags doc" -c "qa!"
+      - rm -f doc/tags
+
+  check:
+    desc: Run helptags check and full headless Neovim test suite
+    cmds:
+      - task: helptags
+      - task: test

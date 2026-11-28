@@ -1,0 +1,47 @@
+*pb.txt*	Protocol Buffers and CEL rule authoring powered by pb lsp
+
+==============================================================================
+INTRODUCTION                                                         *pb.nvim*
+
+`pb.nvim` integrates `pb lsp` and explicit `pb` CLI workflows into Neovim
+0.11+ using native `lsp/pb.lua` configuration with zero external Lua plugin
+dependencies.
+
+==============================================================================
+SETUP                                                             *pb.setup()*
+
+Calling `require("pb").setup(opts)` is optional. Default options: >lua
+    require("pb").setup({
+      path = "pb",
+      include_paths = {},
+      config_path = "",
+      breaking_baseline = "",
+      auto_enable = true,
+    })
+<
+Set `vim.g.pb_no_auto_enable = true` before startup if you prefer to call
+`vim.lsp.enable("pb")` manually.
+
+==============================================================================
+COMMANDS                                                                 *:Pb*
+
+:Pb check                   Run `pb check` and populate the quickfix list.
+:Pb breaking [{against}]    Run `pb breaking` and populate the quickfix list.
+:Pb generate                Run `pb generate` in the governing project root.
+:Pb tidy                    Run `pb dep tidy` and refresh `pb lsp`.
+:Pb download                Run `pb dep download` and refresh `pb lsp`.
+:Pb test [{rule_id}]        Execute `pb.test` or `pb.test.rule` over the live
+                            buffer snapshot via `pb lsp`.
+:Pb restart                 Restart active `pb` LSP clients.
+
+==============================================================================
+FILETYPES                                                       *pb-filetypes*
+
+- `*.proto` -> `proto`
+- `pb.yaml`, `pb.work`, `pb.lock` -> `yaml.pb`
+- `*.rules.yaml`, `*.test.yaml` -> `yaml.pb_rules`
+
+Materialized dependency (`@v/*.dir/`) and Well-Known Type (`wkt/<hex>/`)
+files are marked `readonly` and `nomodifiable` on buffer read.
+
+ vim:tw=78:ts=8:ft=help:norl:
