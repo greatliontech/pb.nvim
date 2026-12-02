@@ -4,7 +4,7 @@
 
 ## Ownership and non-mutation invariants
 
-- **Zero semantic duplication:** `pb.nvim` delegates all Protocol Buffers, `pb.yaml`/`pb.work`/`pb.lock`, CEL rule analysis, semantic tokens, navigation, refactoring, code actions, and canonical formatting (`vim.lsp.buf.format`) to `pb lsp` over stdio JSON-RPC 2.0 (negotiating `utf-8` position encoding natively).
+- **Zero semantic duplication:** `pb.nvim` delegates all Protocol Buffers, `pb.yaml`/`pb.work`/`pb.lock`, CEL rule analysis, diagnostics, hover, document highlights, selection ranges, completion (including auto-imports, custom option and textformat aggregate completions, and dynamic YAML completions), symbols, semantic tokens, navigation, refactoring, code actions, and canonical formatting (`vim.lsp.buf.format`) to `pb lsp` over stdio JSON-RPC 2.0 (negotiating `utf-8` position encoding natively).
 - **No silent lockfile or disk mutation:** Editor sessions never invoke `pb dep tidy`, `pb dep download`, or `pb generate` automatically. Explicit mutating commands (`:Pb tidy`, `:Pb download`, `:Pb generate`, and `pb.dep.tidy` / `pb.dep.download` CodeActions) refuse with an error if `pb.lock` in the target project root has unsaved `:modified` buffer changes, and prompt to save modified governed `pb.yaml` or `pb.work` buffers (including `pb.work` `use` members and explicit `--config` files) before running the CLI on disk.
 - **Read-only external sources:** Materialized external module files (`**/@v/*.dir/**`) and materialized Well-Known Types (`**/wkt/<24-hex>/**`) opened in Neovim are marked `nomodifiable` and `readonly` automatically.
 

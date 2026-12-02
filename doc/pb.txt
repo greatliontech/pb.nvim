@@ -5,7 +5,10 @@ INTRODUCTION                                                         *pb.nvim*
 
 `pb.nvim` integrates `pb lsp` and explicit `pb` CLI workflows into Neovim
 0.11+ using native `lsp/pb.lua` configuration with zero external Lua plugin
-dependencies.
+dependencies. Live diagnostics, navigation, document highlights, selection
+ranges, auto-import and custom option aggregate completions, dynamic YAML
+completions, rename, quick fixes, and canonical `pb fmt` formatting are all
+served by `pb lsp` over UTF-8 position encoding.
 
 ==============================================================================
 SETUP                                                             *pb.setup()*

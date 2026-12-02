@@ -4,6 +4,11 @@ Protocol Buffers (`proto2`, `proto3`, Editions), `pb.yaml` / `pb.work` / `pb.loc
 
 Zero plugin dependencies — built exclusively for **native Neovim packages** (`packpath` / Neovim `0.12+` `vim.pack.add`) and **`lazy.nvim`**.
 
+## Features
+
+- **Native Neovim `0.11+` LSP (`pb lsp`, UTF-8 encoding):** Live diagnostics, Go to Definition (including into cached dependencies and read-only `google/protobuf/*.proto` Well-Known Types), Find References, Document Highlights, Selection Ranges, Hover, Completion (auto-imports, descriptor-driven custom options & textformat aggregates, and dynamic `pb.yaml` / `*.rules.yaml` completions), Document & Workspace Symbols, Semantic Tokens, Safe Cross-File Rename, Canonical Formatting (`pb fmt`), and Quick Fixes (`fix` edits, `// pb:ignore`, missing-import insertion, unused-import removal, next field tag, and `pb dep tidy` / `pb dep download`).
+- **Filetypes & Tree-sitter Queries:** Compound filetypes (`yaml.pb`, `yaml.pb_rules`) isolating `pb` YAML files from generic YAML servers, `// pb:ignore` directive highlights for `proto`, and embedded `cel` Tree-sitter injections inside `cel:` and `replacement_cel:` expressions.
+
 ## Requirements
 
 - Neovim `>= 0.11.0` (`0.12+` recommended)

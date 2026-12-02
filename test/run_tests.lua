@@ -387,9 +387,19 @@ test_case('live pb lsp Neovim session: auto_enable=false guard, dynamic setup(),
   vim.fn.writefile({
     'syntax = "proto3";',
     'package acme.v1;',
+    '',
+    'message Money {',
+    '  string currency_code = 1;',
+    '}',
+  }, ws_dir .. '/acme/v1/money.proto')
+
+  vim.fn.writefile({
+    'syntax = "proto3";',
+    'package acme.v1;',
     'import "google/protobuf/timestamp.proto";',
     'message Order {',
     '  google.protobuf.Timestamp created_at = 1;',
+    '  Order parent = 2;',
     '}',
   }, ws_dir .. '/acme/v1/order.proto')
 
@@ -409,6 +419,14 @@ test_case('live pb lsp Neovim session: auto_enable=false guard, dynamic setup(),
 
   local client = vim.lsp.get_clients({ bufnr = pb_yaml_buf, name = 'pb' })[1]
   assert_eq(client.offset_encoding, 'utf-8', 'Neovim and pb lsp must negotiate utf-8 position encoding')
+  assert_eq(
+    client.server_capabilities.executeCommandProvider.commands,
+    { 'pb.test', 'pb.test.rule', 'pb.dep.tidy', 'pb.dep.download' }
+  )
+  assert_eq(client.server_capabilities.documentHighlightProvider, true)
+  assert_eq(client.server_capabilities.selectionRangeProvider, true)
+  assert(vim.tbl_contains(client.server_capabilities.completionProvider.triggerCharacters, '['))
+  assert(vim.tbl_contains(client.server_capabilities.completionProvider.triggerCharacters, '{'))
 
   -- Wait for `unpinned` diagnostic on pb.yaml.
   local got_unpinned = vim.wait(8000, function()
@@ -467,6 +485,128 @@ test_case('live pb lsp Neovim session: auto_enable=false guard, dynamic setup(),
   assert_eq(vim.bo.readonly, true)
   assert_eq(vim.bo.modifiable, false)
 
+  -- Verify documentHighlight, selectionRange, auto-import completion, and missing-import QuickFix on proto_buf.
+  local hl_res = nil
+  client:request('textDocument/documentHighlight', {
+    textDocument = { uri = vim.uri_from_bufnr(proto_buf) },
+    position = { line = 3, character = 10 },
+  }, function(err, result)
+    assert(not err, vim.inspect(err))
+    hl_res = result
+  end, proto_buf)
+  assert(vim.wait(5000, function()
+    return hl_res ~= nil
+  end, 50))
+  assert(#hl_res >= 2, 'documentHighlight on Order must highlight declaration and field reference')
+
+  local sel_res = nil
+  client:request('textDocument/selectionRange', {
+    textDocument = { uri = vim.uri_from_bufnr(proto_buf) },
+    positions = { { line = 4, character = 18 } },
+  }, function(err, result)
+    assert(not err, vim.inspect(err))
+    sel_res = result
+  end, proto_buf)
+  assert(vim.wait(5000, function()
+    return sel_res ~= nil
+  end, 50))
+  assert(#sel_res == 1 and sel_res[1].parent ~= nil, 'selectionRange must return nested parent ranges')
+
+  vim.api.nvim_buf_set_lines(proto_buf, 0, -1, false, {
+    'syntax = "proto3";',
+    'package acme.v1;',
+    'import "google/protobuf/timestamp.proto";',
+    'message Order {',
+    '  google.protobuf.Timestamp created_at = 1;',
+    '  Mon',
+    '}',
+  })
+  local comp_res = nil
+  client:request('textDocument/completion', {
+    textDocument = { uri = vim.uri_from_bufnr(proto_buf) },
+    position = { line = 5, character = 5 },
+  }, function(err, result)
+    assert(not err, vim.inspect(err))
+    comp_res = result
+  end, proto_buf)
+  assert(vim.wait(5000, function()
+    return comp_res ~= nil
+  end, 50))
+  local comp_items = vim.islist(comp_res) and comp_res or (comp_res.items or {})
+  local money_item = nil
+  for _, it in ipairs(comp_items) do
+    if it.label == 'Money' then
+      money_item = it
+      break
+    end
+  end
+  assert(money_item ~= nil, 'completion must offer unimported sibling message Money')
+  local has_import_edit = false
+  for _, ed in ipairs(money_item.additionalTextEdits or {}) do
+    if ed.newText and ed.newText:find('import "acme/v1/money.proto";', 1, true) then
+      has_import_edit = true
+      break
+    end
+  end
+  assert(has_import_edit, 'Money completion must carry auto-import additionalTextEdits')
+
+  vim.api.nvim_buf_set_lines(proto_buf, 0, -1, false, {
+    'syntax = "proto3";',
+    'package acme.v1;',
+    'import "google/protobuf/timestamp.proto";',
+    'message Order {',
+    '  google.protobuf.Timestamp created_at = 1;',
+    '  Money total = 2;',
+    '}',
+  })
+  local pdiag = nil
+  assert(vim.wait(5000, function()
+    for _, d in ipairs(vim.diagnostic.get(proto_buf)) do
+      if d.message and d.message:find('Money', 1, true) then
+        pdiag = d
+        return true
+      end
+    end
+    return false
+  end, 50), 'expected unresolved Money diagnostic on proto_buf')
+  local ca_res = nil
+  client:request('textDocument/codeAction', {
+    textDocument = { uri = vim.uri_from_bufnr(proto_buf) },
+    range = {
+      start = { line = pdiag.lnum, character = pdiag.col },
+      ['end'] = { line = pdiag.end_lnum, character = pdiag.end_col },
+    },
+    context = { diagnostics = {} },
+  }, function(err, result)
+    assert(not err, vim.inspect(err))
+    ca_res = result
+  end, proto_buf)
+  assert(vim.wait(5000, function()
+    return ca_res ~= nil
+  end, 50))
+  local has_import_qf = false
+  for _, act in ipairs(ca_res) do
+    if act.title == 'Import "acme/v1/money.proto"' then
+      has_import_qf = true
+      break
+    end
+  end
+  assert(has_import_qf, 'missing-import diagnostic must offer Import "acme/v1/money.proto" QuickFix')
+
+  vim.api.nvim_buf_set_lines(proto_buf, 0, -1, false, {
+    'syntax = "proto3";',
+    'package acme.v1;',
+    'import "google/protobuf/timestamp.proto";',
+    'message Order {',
+    '  google.protobuf.Timestamp created_at = 1;',
+    '  Order parent = 2;',
+    '}',
+  })
+  vim.bo[proto_buf].modified = false
+  assert(vim.wait(5000, function()
+    return #vim.diagnostic.get(proto_buf) == 0
+  end, 50))
+
   -- Open style.rules.yaml while getcwd() is `other_cwd` and verify quickfix resolves `rules/style.test.yaml`!
   vim.cmd('edit ' .. vim.fn.fnameescape(ws_dir .. '/rules/style.rules.yaml'))
   local rules_buf = vim.api.nvim_get_current_buf()
@@ -492,7 +632,6 @@ test_case('live pb lsp Neovim session: auto_enable=false guard, dynamic setup(),
     lines[idx] = l:gsub("case%(message%.name, 'pascal'%) == message%.name", "message.name != ''")
   end
   vim.api.nvim_buf_set_lines(rules_buf, 0, -1, false, lines)
-  vim.wait(100)
 
   local broken_norm = nil
   testing.run_buffer_tests('MSG_PASCAL', rules_buf, function(err, norm)
