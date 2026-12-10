@@ -450,10 +450,9 @@ test_case('live pb lsp Neovim session: auto_enable=false guard, dynamic setup(),
   -- Update pb.yaml on disk without unpinned dep, open order.proto, and test WKT definition jump.
   vim.fn.writefile({
     'module: github.com/acme/demo',
+    'rulesets:',
+    '  custom: ./rules',
     'lint:',
-    '  rulesets:',
-    '    - path: ./rules',
-    '      alias: custom',
     '  enable:',
     '    - custom:MSG_PASCAL',
   }, ws_dir .. '/pb.yaml')
@@ -466,6 +465,38 @@ test_case('live pb lsp Neovim session: auto_enable=false guard, dynamic setup(),
       and #vim.lsp.get_clients({ bufnr = proto_buf, name = 'pb' }) > 0
   end, 50)
   assert(cleared, 'expected pb.yaml diagnostics to clear and proto_buf to attach')
+
+  -- Verify top-level `rulesets:` rule `custom:MSG_PASCAL` actively evaluates and reports on proto_buf.
+  vim.api.nvim_buf_set_lines(proto_buf, 0, -1, false, {
+    'syntax = "proto3";',
+    'package acme.v1;',
+    'import "google/protobuf/timestamp.proto";',
+    'message bad_order {',
+    '  google.protobuf.Timestamp created_at = 1;',
+    '}',
+  })
+  local got_custom_lint = vim.wait(5000, function()
+    for _, d in ipairs(vim.diagnostic.get(proto_buf)) do
+      if tostring(d.code) == 'custom:MSG_PASCAL' then
+        return true
+      end
+    end
+    return false
+  end, 50)
+  assert(got_custom_lint, 'expected live custom:MSG_PASCAL diagnostic from top-level rulesets:')
+  vim.api.nvim_buf_set_lines(proto_buf, 0, -1, false, {
+    'syntax = "proto3";',
+    'package acme.v1;',
+    'import "google/protobuf/timestamp.proto";',
+    'message Order {',
+    '  google.protobuf.Timestamp created_at = 1;',
+    '  Order parent = 2;',
+    '}',
+  })
+  vim.bo[proto_buf].modified = false
+  assert(vim.wait(5000, function()
+    return #vim.diagnostic.get(proto_buf) == 0
+  end, 50), 'expected custom:MSG_PASCAL diagnostic to clear after restoring PascalCase message')
 
   local def_res = nil
   client:request('textDocument/definition', {
