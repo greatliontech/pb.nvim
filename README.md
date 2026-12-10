@@ -2,7 +2,7 @@
 
 Protocol Buffers (`proto2`, `proto3`, Editions), `pb.yaml` / `pb.work` / `pb.lock`, and CEL rule-authoring (`*.rules.yaml`, `*.test.yaml`) support for Neovim `0.11+`, powered natively by `pb lsp`.
 
-Zero plugin dependencies — built exclusively for **native Neovim packages** (`packpath` / Neovim `0.12+` `vim.pack.add`) and **`lazy.nvim`**.
+Zero plugin dependencies, built exclusively for **native Neovim packages** (`packpath` / Neovim `0.12+` `vim.pack.add`) and **`lazy.nvim`**.
 
 ## Features
 
@@ -49,13 +49,13 @@ require("pb").setup({
 
 ## Commands & Health
 
-- `:Pb check` — run `pb check` and populate the quickfix list
-- `:Pb breaking [against]` — run `pb breaking` against a baseline ref/path and populate quickfix
-- `:Pb generate` — run `pb generate` (guards against unsaved `pb.lock` edits)
-- `:Pb tidy` / `:Pb download` — run `pb dep tidy` / `pb dep download` and refresh `pb lsp`
-- `:Pb test [RULE_ID]` — run declarative rule tests over live unsaved buffers via `pb lsp`
-- `:Pb restart` — restart `pb lsp`
-- `:checkhealth pb` — inspect `pb` binary, LSP status, and optional `proto`/`yaml`/`cel` Tree-sitter parsers
+- `:Pb check`: run `pb check` and populate the quickfix list
+- `:Pb breaking [against]`: run `pb breaking` against a baseline ref/path and populate quickfix
+- `:Pb generate`: run `pb generate` (guards against unsaved `pb.lock` edits)
+- `:Pb tidy` / `:Pb download`: run `pb dep tidy` / `pb dep download` and refresh `pb lsp`
+- `:Pb test [RULE_ID]`: run declarative rule tests over live unsaved buffers via `pb lsp`
+- `:Pb restart`: restart `pb lsp`
+- `:checkhealth pb`: inspect `pb` binary, LSP status, and optional `proto`/`yaml`/`cel` Tree-sitter parsers
 
 ## Verification
 
